@@ -55,14 +55,32 @@ for T in arm32 arm64; do
 done
 
 echo "== package"
+# CATALOG_TOOLS: an up-to-date open-mpc/mpc-vst-plugins checkout for packaging and the catalog check (default: MV)
+CT="${CATALOG_TOOLS:-$MV}"
 REL="$(mktemp -d)"
 trap 'rm -rf "$REL"' EXIT
 ABOUT="A 5-band compressor: drag the crossovers, set each band's input, ratio and output. Built on Shapey 5-Band EQ."
-"$PY" "$MV/tools/release.py" --so mbc/build/$SO --skin "$SKIN" --entry mbc/build/pluginlist-entry.xml --version "$VERSION" \
-      --id multi-band-compressor --license MIT --about "$ABOUT" -o "$REL/a" | tail -1
-"$PY" "$MV/tools/release.py" --so mbc/build/aarch64/$SO --skin "$SKIN" --entry mbc/build/pluginlist-entry.xml --version "$VERSION" \
-      --id multi-band-compressor --license MIT --about "$ABOUT" -o "$REL/b" | tail -1
-"$PY" "$MV/tools/sdk_zip.py" "$REL/sdk.zip" "$REL"/a/*.zip "$REL"/b/*.zip
+# the scripted-UI version the skins need on MPC OS 3.10.1 (0.1.0.0, as Akai's SDK writes it), in the skin's version.xml
+# so every zip below carries it
+"$PY" - "$SKIN/version.xml" <<'PYEOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+if "<uiversion>" not in s:
+    s = s.replace("</version>", "</version>\n\t<uiversion>0.1.0.0</uiversion>", 1)
+open(p, "w").write(s)
+PYEOF
+mkdir -p dist
+rm -f dist/Multi-Band-Compressor-"$VERSION"-mpc-*.zip
+# the catalog's zips (open-mpc.github.io, the Plugin Manager, the installers): one per device generation, with the manifest
+for a in mbc/build/$SO mbc/build/aarch64/$SO; do
+  "$PY" "$CT/tools/release.py" --so "$a" --skin "$SKIN" --entry mbc/build/pluginlist-entry.xml --version "$VERSION" \
+        --id multi-band-compressor --repo Cmackg/multi-band-compressor-mpc --license MIT --about "$ABOUT" -o dist | tail -1
+done
+for z in dist/Multi-Band-Compressor-"$VERSION"-mpc-armv7.zip dist/Multi-Band-Compressor-"$VERSION"-mpc-aarch64.zip; do
+  "$PY" "$CT/tools/catalog_check.py" "$z" --catalog | tail -1
+done
+"$PY" "$CT/tools/sdk_zip.py" "$REL/sdk.zip" dist/Multi-Band-Compressor-"$VERSION"-mpc-armv7.zip dist/Multi-Band-Compressor-"$VERSION"-mpc-aarch64.zip
 # version.xml: add the scripted-UI version the skins need, as Akai's SDK writes it (0.1.0.0, never higher)
 mkdir -p "$REL/x" && (cd "$REL/x" && unzip -q ../sdk.zip)
 DIR="$(ls -d "$REL"/x/*/)"

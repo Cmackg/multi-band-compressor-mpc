@@ -1,0 +1,10 @@
+plugin /tmp/multi_band_compressor.so: effect, 199 params, open 0.6 ms; block 128 @ 44100 Hz = 2902 us budget
+  8 one-shot trigger(s) excluded from the sweep, fired in their own stage
+stage               mean%     p99%     max%  threads%    peak
+idle                  5.2      5.7      5.9       0.0    0.43
+audio in              5.2      5.7      6.1       0.0    0.43
+q-link sweep          7.9     22.2     24.5       0.0    1.00
+release tail          5.1      5.8      6.7       0.0    0.25
+trigger fire          5.1      5.6      6.1       0.0    0.25
+worst p99 22.2%, worst block 24.5%, background threads up to 0.0% of a core, trigger max 6.1% of a block -> WARN
+{"plugin":"/tmp/multi_band_compressor.so","instrument":0,"open_ms":0.6,"p99_pct":22.2,"max_pct":24.5,"threads_pct":0.0,"verdict":"WARN","triggers":8,"trigger_max_pct":6.1}
